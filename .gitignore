@@ -1,0 +1,35 @@
+# 编译产物
+build/
+*.app
+*.o
+*.dSYM
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# IDE
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# 敏感文件
+.env
+.credentials
+.token
+*.db
+*.sqlite
+
+# 日志
+logs/
+*.log

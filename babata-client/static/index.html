@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巴巴塔 · BaBaTa</title>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #12121a;
+  --bg3: #1a1a28;
+  --surface: #1e1e30;
+  --border: #2a2a42;
+  --text: #e8e8f0;
+  --text2: #9898b0;
+  --accent: #7c5cfc;
+  --accent2: #a78bfa;
+  --user-bg: #2a1f5e;
+  --assistant-bg: #1a1a28;
+  --tool-bg: #1a2820;
+  --error: #f87171;
+  --success: #34d399;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ── 侧边栏 ── */
+.sidebar {
+  width: 280px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.sidebar-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sidebar-header h1 {
+  font-size: 18px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.btn-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: all 0.15s;
+}
+.btn-icon:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+.session-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+.session-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 2px;
+}
+.session-item:hover { background: var(--bg3); }
+.session-item.active { background: var(--surface); border: 1px solid var(--accent); }
+.session-item .title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+.session-item .meta {
+  font-size: 11px;
+  color: var(--text2);
+  display: flex;
+  gap: 8px;
+}
+.session-item .babata-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 700;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* ── 主区域 ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.chat-header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.chat-header .session-id {
+  font-size: 12px;
+  color: var(--text2);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+.chat-header .model-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--bg3);
+  color: var(--accent2);
+  border: 1px solid var(--border);
+}
+.chat-header .spacer { flex: 1; }
+.chat-header .btn-icon { font-size: 13px; }
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.msg.user {
+  align-self: flex-end;
+  background: var(--user-bg);
+  border-bottom-right-radius: 4px;
+}
+.msg.assistant {
+  align-self: flex-start;
+  background: var(--assistant-bg);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+.msg.tool {
+  align-self: flex-start;
+  background: var(--tool-bg);
+  border: 1px solid #2a3a30;
+  font-size: 12px;
+  color: var(--text2);
+  max-width: 70%;
+  max-height: 120px;
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+}
+.msg.tool.expanded { max-height: none; }
+.msg.tool::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 30px;
+  background: linear-gradient(transparent, var(--tool-bg));
+  pointer-events: none;
+}
+.msg.tool.expanded::after { display: none; }
+.msg .role-label {
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.msg.user .role-label { color: var(--accent2); }
+.msg.assistant .role-label { color: var(--success); }
+.msg.tool .role-label { color: #4ade80; }
+.msg .reasoning {
+  font-size: 12px;
+  color: var(--text2);
+  font-style: italic;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-left: 2px solid var(--accent);
+  background: rgba(124,92,252,0.05);
+  border-radius: 0 6px 6px 0;
+}
+
+/* ── 输入区域 ── */
+.input-area {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--bg2);
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.input-row textarea {
+  flex: 1;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  resize: none;
+  min-height: 42px;
+  max-height: 140px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.input-row textarea:focus { border-color: var(--accent); }
+.input-row textarea::placeholder { color: var(--text2); }
+.btn-send {
+  width: 42px; height: 42px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.btn-send:hover { background: var(--accent2); transform: scale(1.05); }
+.btn-send:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.input-hint {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* ── 登录页 ── */
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.login-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px 40px;
+  text-align: center;
+  max-width: 360px;
+  width: 100%;
+}
+.login-box h2 {
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.login-box p { color: var(--text2); font-size: 13px; margin-bottom: 20px; }
+.login-box input {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 12px;
+}
+.login-box input:focus { border-color: var(--accent); }
+.login-box button {
+  width: 100%;
+  padding: 10px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.login-box button:hover { background: var(--accent2); }
+.login-box .error { color: var(--error); font-size: 12px; margin-top: 8px; }
+
+/* ── 空状态 ── */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+}
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+.empty-state p { font-size: 14px; }
+
+/* ── 加载动画 ── */
+.typing-indicator {
+  display: inline-flex;
+  gap: 4px;
+  padding: 8px 16px;
+}
+.typing-indicator span {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent2);
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+.typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+.typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1); }
+}
+
+/* ── 滚动条 ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text2); }
+
+/* ── 响应式 ── */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .msg { max-width: 95%; }
+}
+</style>
+</head>
+<body>
+
+<!-- 登录遮罩 -->
+<div id="loginOverlay" class="login-overlay" style="display:none">
+  <div class="login-box">
+    <h2>巴巴塔</h2>
+    <p>输入密码以访问</p>
+    <input type="password" id="loginPassword" placeholder="密码" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">进入</button>
+    <div id="loginError" class="error" style="display:none"></div>
+  </div>
+</div>
+
+<!-- 侧边栏 -->
+<div class="sidebar">
+  <div class="sidebar-header">
+    <h1>巴巴塔</h1>
+    <button class="btn-icon" onclick="newSession()" title="新建会话">+</button>
+  </div>
+  <div id="sessionList" class="session-list"></div>
+</div>
+
+<!-- 主区域 -->
+<div class="main">
+  <div class="chat-header">
+    <span id="chatTitle" style="font-weight:600">选择一个会话</span>
+    <span id="chatSessionId" class="session-id"></span>
+    <span id="chatModel" class="model-tag"></span>
+    <span class="spacer"></span>
+    <button class="btn-icon" onclick="refreshMessages()" title="刷新">↻</button>
+  </div>
+  <div id="messagesContainer" class="messages">
+    <div class="empty-state">
+      <div class="icon">🌟</div>
+      <p>选择左侧会话，或点击 + 新建</p>
+    </div>
+  </div>
+  <div class="input-area">
+    <div class="input-row">
+      <textarea id="msgInput" placeholder="输入消息... (Enter 发送, Shift+Enter 换行)" rows="1"
+                onkeydown="handleInputKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="sendBtn" class="btn-send" onclick="sendMessage()" disabled>➤</button>
+    </div>
+    <div class="input-hint">与巴巴塔语音组件共享同一会话 · 消息实时同步</div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let currentSessionId = null;
+let babataSessionId = null;
+let authToken = localStorage.getItem('babata_token') || '';
+let isLoading = false;
+
+// ── 工具函数 ──
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  const res = await fetch(API + path, { ...opts, headers });
+  if (res.status === 401) { showLogin(); throw new Error('Unauthorized'); }
+  return res.json();
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() / 1000 - ts;
+  if (diff < 60) return '刚刚';
+  if (diff < 3600) return Math.floor(diff / 60) + '分钟前';
+  if (diff < 86400) return Math.floor(diff / 3600) + '小时前';
+  const d = new Date(ts * 1000);
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── 认证 ──
+function showLogin() {
+  document.getElementById('loginOverlay').style.display = 'flex';
+}
+
+async function checkAuth() {
+  const status = await api('/api/status');
+  if (status.auth_enabled && !authToken) {
+    showLogin();
+    return false;
+  }
+  const check = await api('/api/auth/check');
+  if (!check.authenticated) {
+    showLogin();
+    return false;
+  }
+  document.getElementById('loginOverlay').style.display = 'none';
+  return true;
+}
+
+async function doLogin() {
+  const pw = document.getElementById('loginPassword').value;
+  try {
+    const res = await fetch(API + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      authToken = data.token;
+      localStorage.setItem('babata_token', authToken);
+      document.getElementById('loginOverlay').style.display = 'none';
+      init();
+    } else {
+      document.getElementById('loginError').textContent = data.error || '登录失败';
+      document.getElementById('loginError').style.display = 'block';
+    }
+  } catch (e) {
+    document.getElementById('loginError').textContent = '连接失败';
+    document.getElementById('loginError').style.display = 'block';
+  }
+}
+
+// ── 会话列表 ──
+async function loadSessions() {
+  const data = await api('/api/sessions?limit=50');
+  babataSessionId = data.babata_session_id;
+  const list = document.getElementById('sessionList');
+  list.innerHTML = '';
+  for (const s of data.sessions) {
+    const div = document.createElement('div');
+    div.className = 'session-item' + (s.id === currentSessionId ? ' active' : '');
+    const isBabata = s.id === babataSessionId;
+    const title = s.title || s.id;
+    div.innerHTML = `
+      <div class="title">${escapeHtml(title)}${isBabata ? '<span class="babata-badge">语音</span>' : ''}</div>
+      <div class="meta">
+        <span>${s.message_count || 0} 条消息</span>
+        <span>${timeAgo(s.started_at)}</span>
+        ${s.model ? '<span>' + escapeHtml(s.model) + '</span>' : ''}
+      </div>
+    `;
+    div.onclick = () => selectSession(s.id);
+    list.appendChild(div);
+  }
+  // 如果没有选中会话，自动选中巴巴塔当前会话
+  if (!currentSessionId && babataSessionId) {
+    selectSession(babataSessionId);
+  }
+}
+
+// ── 选择会话 ──
+async function selectSession(id) {
+  currentSessionId = id;
+  document.getElementById('sendBtn').disabled = false;
+  await loadMessages();
+  loadSessions(); // 更新高亮
+}
+
+// ── 加载消息 ──
+async function loadMessages() {
+  if (!currentSessionId) return;
+  const data = await api(`/api/sessions/${encodeURIComponent(currentSessionId)}/messages`);
+  const container = document.getElementById('messagesContainer');
+
+  // 更新头部信息
+  if (data.session) {
+    document.getElementById('chatTitle').textContent = data.session.title || '会话';
+    document.getElementById('chatSessionId').textContent = data.session.id;
+    document.getElementById('chatModel').textContent = data.session.model || '';
+  }
+
+  container.innerHTML = '';
+  let lastRole = '';
+  for (const m of data.messages) {
+    // 跳过空内容的连续 assistant 消息
+    if (m.role === 'assistant' && !m.content && !m.reasoning_content) continue;
+
+    const div = document.createElement('div');
+    div.className = `msg ${m.role}`;
+
+    let html = '';
+    // 推理内容
+    if (m.reasoning_content) {
+      html += `<div class="reasoning">${escapeHtml(m.reasoning_content)}</div>`;
+    }
+
+    if (m.role === 'user') {
+      html += `<div class="role-label">你</div>`;
+      html += escapeHtml(m.content);
+    } else if (m.role === 'assistant') {
+      html += `<div class="role-label">巴巴塔</div>`;
+      html += escapeHtml(m.content || '...');
+    } else if (m.role === 'tool') {
+      const name = m.tool_name || 'tool';
+      html += `<div class="role-label">🔧 ${escapeHtml(name)}</div>`;
+      try {
+        const obj = JSON.parse(m.content);
+        html += escapeHtml(JSON.stringify(obj, null, 2));
+      } catch {
+        html += escapeHtml(m.content);
+      }
+    }
+    div.innerHTML = html;
+
+    // Tool 消息点击展开
+    if (m.role === 'tool') {
+      div.onclick = () => div.classList.toggle('expanded');
+    }
+    container.appendChild(div);
+    lastRole = m.role;
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+async function refreshMessages() {
+  if (currentSessionId) {
+    await loadMessages();
+  }
+  loadSessions();
+}
+
+// ── 发送消息 ──
+async function sendMessage() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text || !currentSessionId || isLoading) return;
+
+  isLoading = true;
+  input.value = '';
+  autoResize(input);
+  document.getElementById('sendBtn').disabled = true;
+
+  // 立即显示用户消息
+  appendMessage('user', text);
+
+  // 显示加载动画
+  const typingDiv = appendTyping();
+
+  try {
+    const res = await api('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({
+        session_id: currentSessionId,
+        message: text
+      })
+    });
+
+    if (res.error) {
+      typingDiv.remove();
+      appendMessage('assistant', `❌ 错误: ${res.error}`);
+    } else {
+      // 从 Gateway 响应提取助手回复
+      const reply = res.choices?.[0]?.message?.content || '(空回复)';
+      typingDiv.remove();
+      appendMessage('assistant', reply);
+    }
+  } catch (e) {
+    typingDiv.remove();
+    appendMessage('assistant', `❌ 请求失败: ${e.message}`);
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('msgInput').focus();
+
+  // 后台刷新完整消息（包含 tool 等中间步骤）
+  setTimeout(() => loadMessages(), 500);
+}
+
+function appendMessage(role, content) {
+  const container = document.getElementById('messagesContainer');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const label = role === 'user' ? '你' : '巴巴塔';
+  div.innerHTML = `<div class="role-label">${label}</div>${escapeHtml(content)}`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function appendTyping() {
+  const container = document.getElementById('messagesContainer');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.innerHTML = `<div class="role-label">巴巴塔</div><div class="typing-indicator"><span></span><span></span><span></span></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+// ── 新建会话 ──
+async function newSession() {
+  const res = await api('/api/new-session', { method: 'POST' });
+  if (res.ok) {
+    currentSessionId = res.session_id;
+    babataSessionId = res.session_id;
+    document.getElementById('messagesContainer').innerHTML = '';
+    document.getElementById('chatTitle').textContent = '新会话';
+    document.getElementById('chatSessionId').textContent = res.session_id;
+    document.getElementById('chatModel').textContent = '';
+    document.getElementById('sendBtn').disabled = false;
+    loadSessions();
+  }
+}
+
+// ── 输入处理 ──
+function handleInputKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+// ── 自动刷新 ──
+let refreshTimer = null;
+function startAutoRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => {
+    if (currentSessionId && !isLoading) {
+      loadMessages();
+    }
+  }, 5000);
+}
+
+// ── 初始化 ──
+async function init() {
+  await loadSessions();
+  startAutoRefresh();
+  document.getElementById('msgInput').focus();
+}
+
+// 启动
+checkAuth().then(ok => { if (ok) init(); });
+</script>
+</body>
+</html>
