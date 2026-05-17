@@ -3,6 +3,7 @@
 macOS 桌面语音助手，基于 [Hermes Agent](https://github.com/nousresearch/hermes-agent)。灵感来自《吞噬星空》角色「巴巴塔」。
 
 一个悬浮在屏幕顶部的 Dynamic Island 风格语音组件，支持语音唤醒、语音输入、AI 对话、语音播报。
+<img width="771" height="285" alt="截屏2026-05-17 11 45 53" src="https://github.com/user-attachments/assets/d83c72de-4d44-4eec-85f0-c5b6ccab6dd1" />
 
 ## 一键部署
 
